@@ -2484,6 +2484,33 @@ body {
     display: none;
   }
 }
+a.bt-applink {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+a.bt-applink .bt-cta {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+a.bt-applink:hover .bt-cta {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.cr-rowapp .cr-num {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.cr-rowapp .cr-btn {
+  text-decoration: none;
+  display: inline-block;
+}
+.cr-rowapp .cr-rowsub {
+  max-width: 52ch;
+}
 
 </style>
 <style>html,body{margin:0;}</style></head><body><div id="root"></div><script type="module">
@@ -9882,7 +9909,7 @@ function plural(n, one, many = one + "s") {
   return n + " " + (n === 1 ? one : many);
 }
 function CreamHome(props) {
-  const { folders, cards, totalFiles, totalFolders, live, onOpen, onToggle, onRefresh, refreshing, onDownload, busy, theme, note } = props;
+  const { apps, folders, cards, totalFiles, totalFolders, live, onOpen, onToggle, onRefresh, refreshing, onDownload, busy, theme, note } = props;
   const [q, setQ] = (0, import_react2.useState)("");
   const rows = (q.trim() ? cards.filter((c) => (c.item.title + " " + c.item.file + " " + c.where).toLowerCase().includes(q.trim().toLowerCase())) : cards).slice(0, 4);
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "cr", children: [
@@ -9955,6 +9982,18 @@ function CreamHome(props) {
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "cr-more", onClick: () => onOpen(folders[0].name), children: "Open KFG +" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "cr-rows", children: [
+        apps.map((a) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "cr-row cr-rowapp", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "cr-num", children: "App" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "cr-rowmain", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "cr-rowtitle", children: [
+              a.name,
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "cr-chip", children: "Live" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "cr-rowsub", children: a.short })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "cr-rowdate", children: "Opens in a new tab" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { className: "cr-btn cr-btn-sm", href: a.href, target: "_blank", rel: "noreferrer", children: "Open app" })
+        ] }, a.href)),
         rows.map((c, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "cr-row", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "cr-num", children: String(i + 1).padStart(2, "0") }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "cr-rowmain", children: [
@@ -10032,6 +10071,14 @@ var count2 = (f) => f.subs.reduce((n, s) => n + s.items.length, 0);
 // src/drive.ts
 var CLIENT_ID = "111280952748-p1fgr8okp35em9i382el22g62su7pf9t.apps.googleusercontent.com";
 var ROOT_FOLDER_ID = "11YcZd1Z6nHZ_C4216AgzXeBIBk_bcfn5";
+var EXTRA_PROJECT_IDS = ["17Muxo6_bK63JIiWTZo-uAlQ9IxuJfB2N"];
+var APPS = [{
+  project: "KFG DASHBOARD",
+  name: "KFG Ops Hub",
+  href: "https://mohamedfawzy-analytics.github.io/kfg-ops/app.html",
+  short: "Five tabs plus the Weekly Presentation deck.",
+  note: "Project, AM, TL and Agent levels, plus the Weekly Presentation deck. Export on the deck saves the same slides as an editable PowerPoint."
+}];
 var SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 var API = "https://www.googleapis.com/drive/v3";
 var TOKEN_KEY = "fw-drive-token";
@@ -10098,8 +10145,20 @@ async function listChildren(token, folderId) {
   }
   return out;
 }
+async function fileMeta(token, id) {
+  const res = await fetch(`${API}/files/${id}?fields=id,name,mimeType,modifiedTime`, { headers: { Authorization: "Bearer " + token } });
+  if (res.status === 401) throw new Error("expired");
+  if (!res.ok) return null;
+  return await res.json();
+}
 async function listProjects(token) {
   const top = await listChildren(token, ROOT_FOLDER_ID);
+  const have = new Set(top.map((f) => f.id));
+  for (const id of EXTRA_PROJECT_IDS) {
+    if (have.has(id)) continue;
+    const meta = await fileMeta(token, id);
+    if (meta && meta.mimeType === FOLDER_MIME) top.push(meta);
+  }
   const projects = [];
   for (const project of top) {
     if (project.mimeType !== FOLDER_MIME) {
@@ -10195,8 +10254,10 @@ var import_jsx_runtime2 = __toESM(require_jsx_runtime());
 function plural2(n, one, many = one + "s") {
   return n + " " + (n === 1 ? one : many);
 }
+var KFG_META = { blurb: "Kout Food Group", color: "#f22e30", logo: kfg_logo_wide_default, desc: "Excel dashboard builds and the WBR deck set, kept current as the numbers move." };
 var KNOWN = {
-  KFG: { blurb: "Kout Food Group", color: "#f22e30", logo: kfg_logo_wide_default, desc: "Excel dashboard builds and the WBR deck set, kept current as the numbers move." },
+  KFG: KFG_META,
+  "KFG DASHBOARD": KFG_META,
   TOYOU: { blurb: "Toyou", color: "#042141", logo: toyou_logo_default, desc: "Everything built for Toyou, newest first." },
   "DIGITAL VIRGO": { blurb: "Digital Virgo", color: "#e30076", logo: digital_virgo_logo_default, desc: "Everything built for Digital Virgo, newest first." },
   "BANK OF PALESTINE": { blurb: "Bank of Palestine", color: "#b40e70", logo: bank_of_palestine_logo_default, desc: "Everything built for Bank of Palestine, newest first." }
@@ -10258,7 +10319,7 @@ var toItem = (file, path) => {
   };
 };
 function buildFolders(projects) {
-  return projects.map((p, i) => {
+  return projects.filter((p) => p.files.length > 0).map((p, i) => {
     const meta = metaFor(p.project.name, i);
     const groups = /* @__PURE__ */ new Map();
     for (const entry of p.files) {
@@ -10382,6 +10443,7 @@ function App() {
     }
   };
   const openProject = folders.find((f) => f.name === view) ?? null;
+  const appsFor = (name) => APPS.filter((a) => a.project === name.trim().toUpperCase());
   const allCards = (0, import_react3.useMemo)(() => folders.flatMap((f) => f.subs.flatMap((s) => s.items.map((item) => ({ item, where: f.blurb + " / " + s.name, color: f.color })))).sort((a, b) => a.item.iso < b.item.iso ? 1 : a.item.iso > b.item.iso ? -1 : 0), [folders]);
   const totalFiles = folders.reduce((n, f) => n + count2(f), 0);
   const totalFolders = folders.reduce((n, f) => n + f.subs.length, 0);
@@ -10459,6 +10521,7 @@ function App() {
     cream ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       CreamHome,
       {
+        apps: APPS,
         folders,
         cards: allCards,
         totalFiles,
@@ -10483,21 +10546,30 @@ function App() {
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { children: openProject.blurb }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: openProject.desc })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("main", { className: (openProject ? "bt-grid is-project" : "bthome") + (fxOn ? " swap" : ""), children: openProject ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_jsx_runtime2.Fragment, { children: cards.map((c) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "bt-tile bt-file", "data-reveal": true, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-tick", style: { background: c.color }, "aria-hidden": "true" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "bt-label", children: [
-          c.item.kind,
-          c.item.current ? " \xB7 current" : ""
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: c.item.title }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-fmeta", children: c.item.file }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "bt-fdate", children: [
-          c.item.day,
-          " \xB7 ",
-          c.item.time
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "bt-cta", onClick: () => save(c.item), disabled: busy === c.item.id, children: busy === c.item.id ? "Downloading\u2026" : "Download" })
-      ] }, c.item.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("main", { className: (openProject ? "bt-grid is-project" : "bthome") + (fxOn ? " swap" : ""), children: openProject ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+        appsFor(openProject.name).map((a) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("a", { className: "bt-tile bt-file bt-applink", href: a.href, target: "_blank", rel: "noreferrer", "data-reveal": true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-tick", style: { background: openProject.color }, "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-label", children: "APP" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: a.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-fmeta", children: a.note }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-cta", children: "Open app" })
+        ] }, a.href)),
+        cards.map((c) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "bt-tile bt-file", "data-reveal": true, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-tick", style: { background: c.color }, "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "bt-label", children: [
+            c.item.kind,
+            c.item.current ? " \xB7 current" : ""
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: c.item.title }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "bt-fmeta", children: c.item.file }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "bt-fdate", children: [
+            c.item.day,
+            " \xB7 ",
+            c.item.time
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "bt-cta", onClick: () => save(c.item), disabled: busy === c.item.id, children: busy === c.item.id ? "Downloading\u2026" : "Download" })
+        ] }, c.item.id))
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "bh-row bh-row1", children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "bt-tile bt-ident", "data-reveal": true, children: [
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("img", { className: "bt-photo bt-identimg", src: data_laptop_default, alt: "" }),
